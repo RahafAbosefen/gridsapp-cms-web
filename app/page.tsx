@@ -1,69 +1,135 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useEffect, useState } from "react";
+import { getCategories, getPosts, type Category, type Post } from "../lib/api";
+
+export default function HomePage() {
+  const [lang, setLang] = useState<"en" | "ar">("en");
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const isAr = lang === "ar";
+
+  useEffect(() => {
+    async function loadData() {
+      try {
+        const [catsData, postsData] = await Promise.all([
+          getCategories(),
+          getPosts(),
+        ]);
+        setCategories(catsData);
+        setPosts(postsData);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Something went wrong");
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadData();
+  }, []);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <main
+      dir={isAr ? "rtl" : "ltr"}
+      className="min-h-screen bg-slate-50 text-slate-900 px-6 py-10"
+    >
+      <div className="max-w-5xl mx-auto">
+        {/* Header & Language Switcher */}
+        <header className="flex items-center justify-between border-b border-slate-200 pb-6 mb-8">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">
+              {isAr ? "نظام إدارة المحتوى" : "GridsApp CMS"}
+            </h1>
+            <p className="text-slate-600 mt-1">
+              {isAr
+                ? "واجهة ثنائية اللغة مربوطة مع Laravel API"
+                : "Bilingual frontend powered by Laravel API"}
+            </p>
+          </div>
+
+          <button
+            onClick={() => setLang(isAr ? "en" : "ar")}
+            className="px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-700 transition cursor-pointer"
+          >
+            {isAr ? "English" : "العربية"}
+          </button>
+        </header>
+
+        {loading && (
+          <p className="text-slate-500">
+            {isAr ? "جاري تحميل المحتوى..." : "Loading content..."}
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+        )}
+
+        {error && (
+          <div className="p-4 rounded-lg bg-red-50 text-red-700 border border-red-200">
+            {error}
+          </div>
+        )}
+
+        {!loading && !error && (
+          <>
+            {/* Categories Section */}
+            <section className="mb-10">
+              <h2 className="text-xl font-semibold mb-4">
+                {isAr ? "التصنيفات" : "Categories"}
+              </h2>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {categories.map((cat) => (
+                  <div
+                    key={cat.id}
+                    className="p-5 rounded-xl bg-white border border-slate-200 shadow-sm"
+                  >
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-semibold text-lg">
+                        {isAr ? cat.name_ar : cat.name_en}
+                      </h3>
+                      <span className="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+                        {cat.posts_count ?? 0} {isAr ? "مقال" : "posts"}
+                      </span>
+                    </div>
+                    <p className="text-slate-600 text-sm mt-2">
+                      {isAr ? cat.description_ar : cat.description_en}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Posts Section */}
+            <section>
+              <h2 className="text-xl font-semibold mb-4">
+                {isAr ? "أحدث المقالات" : "Latest Posts"}
+              </h2>
+              <div className="space-y-4">
+                {posts.map((post) => (
+                  <article
+                    key={post.id}
+                    className="p-6 rounded-xl bg-white border border-slate-200 shadow-sm"
+                  >
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mb-2">
+                      {post.category && (
+                        <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 font-medium">
+                          {isAr ? post.category.name_ar : post.category.name_en}
+                        </span>
+                      )}
+                      {post.user && <span>• {post.user.name}</span>}
+                    </div>
+                    <h3 className="text-xl font-semibold">
+                      {isAr ? post.title_ar : post.title_en}
+                    </h3>
+                    <p className="text-slate-600 mt-2">
+                      {isAr ? post.excerpt_ar : post.excerpt_en}
+                    </p>
+                  </article>
+                ))}
+              </div>
+            </section>
+          </>
+        )}
+      </div>
+    </main>
   );
 }
