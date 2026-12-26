@@ -25,6 +25,7 @@ export interface Post {
     name_ar: string;
     slug: string;
   };
+  created_at?: string;
   user?: {
     id: number;
     name: string;
