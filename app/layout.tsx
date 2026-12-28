@@ -16,9 +16,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "GridsApp Hub | Bilingual Headless CMS & Knowledge Base",
+  title: "ProgDev | Engineering Knowledge & Developer Hub",
   description:
-    "Modern decoupled bilingual CMS powered by Laravel 11 API and Next.js 16.",
+    "منصة ProgDev — شروحات ومقالات تقنية في تطوير الويب وهندسة البرمجيات، مبنية بـ Laravel 11 و Next.js 16.",
 };
 
 export default function RootLayout({

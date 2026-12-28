@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAppPreferences } from "@/components/AppPreferencesProvider";
 import {
@@ -12,13 +12,11 @@ import {
   Globe,
   Layers,
   Moon,
-  Search,
-  Sparkles,
   Sun,
   Zap,
 } from "lucide-react";
 import { getCategories, getPosts } from "@/lib/api";
-
+import HeroSection from "@/components/HeroSection";
 export interface Category {
   id: number;
   slug: string;
@@ -38,6 +36,7 @@ export interface Post {
   excerpt_ar?: string;
   content_en?: string;
   content_ar?: string;
+  featured_image?: string | null;
   created_at?: string;
   category?: Category;
   user?: { name: string };
@@ -263,166 +262,23 @@ function FeaturedIllustration() {
 }
 
 /** رسومات كروت المقالات */
-function ArticleBanner({ kind }: { kind: CardKind }) {
-  if (kind === "frontend") {
+function ArticleBanner({
+  kind,
+  image,
+  alt,
+}: {
+  kind: CardKind;
+  image?: string | null;
+  alt?: string;
+}) {
+  if (image) {
     return (
-      <div className="relative aspect-16/9 w-full overflow-hidden border-b border-[#27272A] bg-[#070B14] flex items-center justify-center">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(14,165,233,0.28),transparent_65%)]" />
-        <svg
-          viewBox="0 0 320 180"
-          className="relative z-10 h-32 w-auto"
-          fill="none"
-        >
-          <g transform="translate(160,90)">
-            <ellipse
-              rx="52"
-              ry="20"
-              stroke="#38BDF8"
-              strokeWidth="2.2"
-              opacity="0.9"
-            />
-            <ellipse
-              rx="52"
-              ry="20"
-              stroke="#7DD3FC"
-              strokeWidth="2"
-              transform="rotate(60)"
-              opacity="0.85"
-            />
-            <ellipse
-              rx="52"
-              ry="20"
-              stroke="#0EA5E9"
-              strokeWidth="2"
-              transform="rotate(120)"
-              opacity="0.85"
-            />
-            <circle
-              r="7"
-              fill="#E0F2FE"
-              className="drop-shadow-[0_0_12px_#38BDF8]"
-            />
-          </g>
-          <g transform="translate(222,72)">
-            <circle cx="18" cy="18" r="17" fill="#FFFFFF" />
-            <text
-              x="18"
-              y="24"
-              textAnchor="middle"
-              fill="#09090B"
-              fontSize="18"
-              fontWeight="900"
-            >
-              N
-            </text>
-          </g>
-        </svg>
-      </div>
-    );
-  }
-
-  if (kind === "devops") {
-    return (
-      <div className="relative aspect-16/9 w-full overflow-hidden border-b border-[#27272A] bg-[#06120F] flex items-center justify-center">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_55%,rgba(16,185,129,0.28),transparent_65%)]" />
-        <div
-          className="absolute inset-0 opacity-20"
-          style={{
-            backgroundImage:
-              "linear-gradient(to right, #10B981 1px, transparent 1px), linear-gradient(to bottom, #10B981 1px, transparent 1px)",
-            backgroundSize: "24px 24px",
-          }}
+      <div className="relative aspect-16/9 w-full overflow-hidden border-b border-[#27272A] bg-[#0B0A16]">
+        <img
+          src={image.startsWith("http") ? image : `${API_BASE}${image}`}
+          alt={alt || "Article banner"}
+          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
         />
-        <svg
-          viewBox="0 0 320 180"
-          className="relative z-10 h-32 w-auto"
-          fill="none"
-        >
-          <path
-            d="M160 40 L215 70 V125 L160 155 L105 125 V70 L160 40Z"
-            fill="#064E3B"
-            fillOpacity="0.6"
-            stroke="#34D399"
-            strokeWidth="2"
-          />
-          <path
-            d="M105 70 L160 100 L215 70 M160 100 V155"
-            stroke="#6EE7B7"
-            strokeWidth="1.5"
-          />
-          <rect
-            x="135"
-            y="72"
-            width="16"
-            height="12"
-            rx="2"
-            fill="#34D399"
-            opacity="0.85"
-          />
-          <rect
-            x="169"
-            y="72"
-            width="16"
-            height="12"
-            rx="2"
-            fill="#10B981"
-            opacity="0.85"
-          />
-        </svg>
-      </div>
-    );
-  }
-
-  if (kind === "architecture") {
-    return (
-      <div className="relative aspect-16/9 w-full overflow-hidden border-b border-[#27272A] bg-[#140D05] flex items-center justify-center">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_55%_50%,rgba(245,158,11,0.3),transparent_65%)]" />
-        <svg
-          viewBox="0 0 320 180"
-          className="relative z-10 h-32 w-auto"
-          fill="none"
-        >
-          <g transform="translate(125,45)">
-            <ellipse
-              cx="35"
-              cy="14"
-              rx="34"
-              ry="12"
-              fill="#78350F"
-              stroke="#FBBF24"
-              strokeWidth="1.8"
-            />
-            <path
-              d="M1 14 V38 C1 45 16 50 35 50 C54 50 69 45 69 38 V14"
-              fill="#451A03"
-              fillOpacity="0.7"
-              stroke="#F59E0B"
-              strokeWidth="1.8"
-            />
-            <path
-              d="M1 38 V62 C1 69 16 74 35 74 C54 74 69 69 69 62 V38"
-              fill="#451A03"
-              fillOpacity="0.7"
-              stroke="#F59E0B"
-              strokeWidth="1.8"
-            />
-            <path
-              d="M1 62 V86 C1 93 16 98 35 98 C54 98 69 93 69 86 V62"
-              fill="#451A03"
-              fillOpacity="0.7"
-              stroke="#FBBF24"
-              strokeWidth="1.8"
-            />
-          </g>
-          <path
-            d="M75 95 H125 M195 95 H245"
-            stroke="#FCD34D"
-            strokeWidth="1.5"
-            strokeDasharray="4 4"
-          />
-          <circle cx="75" cy="95" r="5" fill="#FBBF24" />
-          <circle cx="245" cy="95" r="5" fill="#FBBF24" />
-        </svg>
       </div>
     );
   }
@@ -458,6 +314,10 @@ function ArticleBanner({ kind }: { kind: CardKind }) {
   );
 }
 
+const API_BASE = (
+  process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api"
+).replace(/\/api\/?$/, "");
+
 export default function HomePage() {
   const { lang, isAr, toggleLang, darkMode, toggleDarkMode } =
     useAppPreferences();
@@ -468,19 +328,7 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
 
-  const searchInputRef = useRef<HTMLInputElement>(null);
   const DirectionalArrow = isAr ? ArrowLeft : ArrowRight;
-
-  useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        searchInputRef.current?.focus();
-      }
-    }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
 
   useEffect(() => {
     async function loadData() {
@@ -489,7 +337,7 @@ export default function HomePage() {
         setHasError(false);
         const [catsRes, postsRes] = await Promise.all([
           getCategories(),
-          getPosts(),
+          getPosts("published"),
         ]);
         setCategories(Array.isArray(catsRes) ? catsRes : []);
         setPosts(Array.isArray(postsRes) ? postsRes : []);
@@ -547,14 +395,14 @@ export default function HomePage() {
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5 shrink-0">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-blue-500 to-indigo-600 text-sm font-black text-white shadow-sm shadow-indigo-500/30">
-              G
+              P
             </div>
             <span className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
-              GridsApp Hub
+              ProgDev
             </span>
             <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-[#27272A] bg-slate-100 dark:bg-[#111114] px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:text-zinc-400">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              v1.2 Enterprise CMS
+              Tech &amp; Dev Hub
             </span>
           </Link>
 
@@ -569,13 +417,13 @@ export default function HomePage() {
               href="#articles"
               className="hover:text-slate-900 dark:hover:text-white transition"
             >
-              {isAr ? "مرجع API" : "API Reference"}
+              {isAr ? "المقالات" : "Articles"}
             </a>
             <a
               href="#metrics"
               className="hover:text-slate-900 dark:hover:text-white transition"
             >
-              {isAr ? "التحديثات" : "Changelog"}
+              {isAr ? "الإحصائيات" : "Overview"}
             </a>
             <a
               href="#metrics"
@@ -587,7 +435,7 @@ export default function HomePage() {
 
           <div className="flex items-center gap-2">
             <a
-              href="https://github.com"
+              href="https://github.com/RahafAbosefen"
               target="_blank"
               rel="noreferrer"
               aria-label="GitHub"
@@ -636,72 +484,13 @@ export default function HomePage() {
       </header>
 
       {/* Hero Section - Multicolor Ambient Glow */}
-      <section className="relative overflow-hidden border-b border-slate-200/80 dark:border-[#27272A]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-28 -start-20 h-80 w-80 rounded-full bg-sky-500/25 blur-[110px]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-32 start-1/3 h-72 w-72 rounded-full bg-indigo-600/25 blur-[120px]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 end-1/4 h-72 w-72 rounded-full bg-amber-500/20 blur-[120px]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-20 -end-20 h-80 w-80 rounded-full bg-emerald-500/20 blur-[110px]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.06] dark:opacity-[0.1]"
-          style={{
-            backgroundImage:
-              "linear-gradient(to right, rgba(148,163,184,0.4) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.4) 1px, transparent 1px)",
-            backgroundSize: "48px 48px",
-          }}
-        />
-
-        <div className="relative mx-auto max-w-6xl px-4 sm:px-6 pt-16 pb-12 text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3.5 py-1 text-xs font-medium text-indigo-600 dark:text-indigo-300 mb-6">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Powered by Laravel 11 API • Next.js 16</span>
-          </div>
-
-          <h1 className="mx-auto max-w-3xl text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.15] bg-linear-to-r from-sky-400 via-indigo-400 to-amber-300 bg-clip-text text-transparent">
-            {isAr
-              ? "مركز المعرفة والأدلة التقنية"
-              : "Engineering Knowledge, Structured."}
-          </h1>
-
-          <p className="mx-auto mt-5 max-w-2xl text-base text-slate-600 dark:text-zinc-400 leading-relaxed">
-            {isAr
-              ? "منصة إدارة محتوى ثنائية اللغة للفرق التقنية — بحث فوري، فلترة ديناميكية، ومزامنة حية مع الـ API."
-              : "The production-grade bilingual Headless CMS built for engineering teams — featuring instant search, live API sync, and RTL/LTR switching."}
-          </p>
-
-          <div className="mx-auto mt-8 max-w-xl relative">
-            <Search className="pointer-events-none absolute top-1/2 start-4 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-zinc-500" />
-            <input
-              ref={searchInputRef}
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={
-                isAr
-                  ? "ابحث في الأدلة التقنية والمقالات..."
-                  : "Search documentation, articles, or code..."
-              }
-              className="h-12 w-full rounded-xl border border-slate-200 dark:border-[#27272A] bg-white/90 dark:bg-[#111114]/90 ps-11 pe-16 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 shadow-lg focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 transition"
-            />
-            <kbd className="pointer-events-none absolute top-1/2 end-3 hidden -translate-y-1/2 sm:inline-flex items-center rounded-md border border-slate-200 dark:border-[#27272A] bg-slate-100 dark:bg-zinc-900 px-2 py-0.5 text-[11px] font-medium text-slate-500 dark:text-zinc-400">
-              ⌘K
-            </kbd>
-          </div>
-        </div>
-      </section>
-
+      <HeroSection
+        isAr={isAr}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        posts={posts}
+        categories={categories}
+      />
       {/* Main Content */}
       <main className="mx-auto flex-1 w-full max-w-6xl px-4 sm:px-6 py-10 space-y-10">
         {hasError && (
@@ -733,7 +522,7 @@ export default function HomePage() {
           </div>
 
           <div className="flex items-center gap-3.5 rounded-xl border border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#111114] p-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-500/10 text-sky-400">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg  bg-sky-500/10 text-sky-400">
               <Layers className="h-5 w-5" />
             </div>
             <div>
@@ -790,8 +579,20 @@ export default function HomePage() {
         {showFeatured && featuredPost && (
           <section className="overflow-hidden rounded-2xl border border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#111114] hover:border-indigo-500/40 transition shadow-xl">
             <div className="grid grid-cols-1 lg:grid-cols-12">
-              <div className="lg:col-span-5 border-b lg:border-b-0 lg:border-e border-slate-200 dark:border-[#27272A]">
-                <FeaturedIllustration />
+              <div className="lg:col-span-5 border-b lg:border-b-0 lg:border-e border-slate-200 dark:border-[#27272A] overflow-hidden">
+                {featuredPost.featured_image ? (
+                  <img
+                    src={
+                      featuredPost.featured_image.startsWith("http")
+                        ? featuredPost.featured_image
+                        : `${API_BASE}${featuredPost.featured_image}`
+                    }
+                    alt={isAr ? featuredPost.title_ar : featuredPost.title_en}
+                    className="h-full min-h-[250px] w-full object-cover"
+                  />
+                ) : (
+                  <FeaturedIllustration />
+                )}
               </div>
 
               <div className="lg:col-span-7 flex flex-col justify-center p-7 sm:p-9 text-start">
@@ -909,7 +710,11 @@ export default function HomePage() {
                       key={post.id}
                       className={`group flex flex-col overflow-hidden rounded-2xl border border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#111114] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl ${meta.borderHover}`}
                     >
-                      <ArticleBanner kind={meta.kind} />
+                      <ArticleBanner
+                        kind={meta.kind}
+                        image={post.featured_image}
+                        alt={isAr ? post.title_ar : post.title_en}
+                      />
                       <div className="flex flex-1 flex-col justify-between p-5 text-start">
                         <div>
                           <div className="flex items-center gap-2 text-xs mb-2.5">
@@ -957,10 +762,8 @@ export default function HomePage() {
       <footer className="border-t border-slate-200/80 dark:border-[#27272A] bg-white dark:bg-[#09090B] py-7">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 text-center text-xs text-slate-500 dark:text-zinc-400">
           © 2026{" "}
-          <strong className="text-slate-800 dark:text-zinc-200">
-            GridsApp Hub
-          </strong>{" "}
-          — Bilingual Headless CMS | Laravel 11 API • Next.js 16 • TypeScript •
+          <strong className="text-slate-800 dark:text-zinc-200">ProgDev</strong>{" "}
+          — Developer Knowledge Hub | Laravel 11 API • Next.js 16 • TypeScript •
           Tailwind CSS
         </div>
       </footer>

@@ -20,6 +20,10 @@ import {
 } from "lucide-react";
 import { getPosts, type Post } from "@/lib/api";
 
+const API_BASE = (
+  process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api"
+).replace(/\/api\/?$/, "");
+
 type CardKind = "frontend" | "devops" | "architecture" | "security" | "backend";
 
 function getCategoryMeta(
@@ -94,14 +98,36 @@ function getCategoryMeta(
   };
 }
 
-/** بنر SVG سينمائي يتغيّر حسب تصنيف المقال */
-function HeroVisual({ kind }: { kind: CardKind }) {
+/** بنر المقال: يعرض الصورة المرفوعة فعلياً إن وجدت، وإلا رسم SVG سينمائي */
+function HeroVisual({
+  kind,
+  image,
+  alt,
+}: {
+  kind: CardKind;
+  image?: string | null;
+  alt?: string;
+}) {
+  if (image) {
+    const imageUrl = image.startsWith("http") ? image : `${API_BASE}${image}`;
+    return (
+      <div className="group relative overflow-hidden rounded-3xl border border-slate-200/80 dark:border-[#27272A] bg-[#080911] shadow-2xl">
+        <div className="relative aspect-[16/9] sm:aspect-[21/10] w-full overflow-hidden">
+          <img
+            src={imageUrl}
+            alt={alt || "Article cover"}
+            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/10" />
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-[#27272A] bg-[#080911] shadow-2xl">
+    <div className="relative overflow-hidden rounded-3xl border border-slate-200 dark:border-[#27272A] bg-[#080911] shadow-2xl">
       {/* توهج خلفي */}
-      <div
-        className={`absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,rgba(56,189,248,0.22),transparent_55%)]`}
-      />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,rgba(56,189,248,0.22),transparent_55%)]" />
       <div
         className={`absolute inset-0 ${
           kind === "devops"
@@ -199,7 +225,6 @@ function HeroVisual({ kind }: { kind: CardKind }) {
               strokeDasharray="5 5"
               opacity="0.8"
             />
-            {/* نود يسار */}
             <g transform="translate(52,82)">
               <rect
                 width="58"
@@ -220,7 +245,6 @@ function HeroVisual({ kind }: { kind: CardKind }) {
                 AR
               </text>
             </g>
-            {/* سيرفر مركزي */}
             <g transform="translate(165,62)">
               <rect
                 x="0"
@@ -282,7 +306,6 @@ function HeroVisual({ kind }: { kind: CardKind }) {
                 fill="#F59E0B"
               />
             </g>
-            {/* نود يمين */}
             <g transform="translate(310,82)">
               <rect
                 width="58"
@@ -314,8 +337,7 @@ function PostDetailsContent() {
   const params = useParams();
   const slug = typeof params?.slug === "string" ? params.slug : "";
 
-  const { lang, isAr, toggleLang, darkMode, toggleDarkMode } =
-    useAppPreferences();
+  const { isAr, toggleLang, darkMode, toggleDarkMode } = useAppPreferences();
   const [post, setPost] = useState<Post | null>(null);
   const [relatedPosts, setRelatedPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
@@ -415,15 +437,34 @@ function PostDetailsContent() {
       {/* Navbar */}
       <header className="sticky top-0 z-40 border-b border-slate-200/80 dark:border-[#27272A] bg-white/80 dark:bg-[#09090B]/80 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition"
-          >
-            <BackArrow className="h-4 w-4" />
-            <span>{isAr ? "العودة للرئيسية" : "Back to Hub"}</span>
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition"
+            >
+              <BackArrow className="h-4 w-4" />
+              <span>{isAr ? "العودة لـ ProgDev" : "Back to ProgDev"}</span>
+            </Link>
+          </div>
 
           <div className="flex items-center gap-2">
+            <a
+              href="https://github.com/RahafAbosefen"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="GitHub"
+              className="hidden sm:flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#111114] text-slate-600 dark:text-zinc-300 hover:border-slate-400 dark:hover:border-zinc-600 transition"
+            >
+              <svg
+                className="h-4 w-4"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+              </svg>
+            </a>
+
             <button
               type="button"
               onClick={handleCopyLink}
@@ -471,25 +512,25 @@ function PostDetailsContent() {
       </header>
 
       {/* Ambient Top Glow */}
-      <div className="relative overflow-hidden">
+      <div className="relative overflow-hidden flex-1">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 start-1/4 h-72 w-72 rounded-full bg-indigo-500/20 blur-[110px]"
+          className="pointer-events-none absolute -top-24 start-1/4 h-80 w-80 rounded-full bg-indigo-500/20 blur-[120px]"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-20 end-1/4 h-72 w-72 rounded-full bg-sky-500/15 blur-[110px]"
+          className="pointer-events-none absolute -top-20 end-1/4 h-80 w-80 rounded-full bg-sky-500/15 blur-[120px]"
         />
 
-        <main className="relative mx-auto flex-1 w-full max-w-4xl px-4 sm:px-6 py-12">
+        <main className="relative mx-auto w-full max-w-4xl px-4 sm:px-6 py-12">
           {loading ? (
             <div className="space-y-6 animate-pulse">
               <div className="h-6 w-32 rounded-full bg-slate-200 dark:bg-[#111114]" />
               <div className="h-12 w-3/4 rounded-xl bg-slate-200 dark:bg-[#111114]" />
-              <div className="h-64 w-full rounded-2xl bg-slate-200 dark:bg-[#111114]" />
+              <div className="h-72 w-full rounded-3xl bg-slate-200 dark:bg-[#111114]" />
             </div>
           ) : notFound || !post ? (
-            <div className="rounded-2xl border border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#111114] p-12 text-center">
+            <div className="rounded-2xl border border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#111114] p-12 text-center shadow-xl">
               <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
                 {isAr ? "المقال غير موجود" : "Article Not Found"}
               </h1>
@@ -502,7 +543,7 @@ function PostDetailsContent() {
               </Link>
             </div>
           ) : (
-            <article className="space-y-8 text-start">
+            <article className="space-y-9 text-start">
               {/* Header */}
               <header className="space-y-5">
                 <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
@@ -514,7 +555,7 @@ function PostDetailsContent() {
                       {isAr ? post.category.name_ar : post.category.name_en}
                     </span>
                   )}
-                  <span className="inline-flex items-center gap-1.5 text-slate-500 dark:text-zinc-400">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-[#27272A] bg-white/70 dark:bg-[#111114]/70 px-3 py-1 text-slate-600 dark:text-zinc-400">
                     <Clock className="h-3.5 w-3.5" />
                     {getReadingTime(post)}
                   </span>
@@ -525,24 +566,24 @@ function PostDetailsContent() {
                 </h1>
 
                 {(isAr ? post.excerpt_ar : post.excerpt_en) && (
-                  <p className="text-lg text-slate-600 dark:text-zinc-400 leading-relaxed">
+                  <p className="text-lg sm:text-xl text-slate-600 dark:text-zinc-400 leading-relaxed max-w-3xl">
                     {isAr ? post.excerpt_ar : post.excerpt_en}
                   </p>
                 )}
 
-                <div className="flex flex-wrap items-center gap-5 pt-1 text-xs text-slate-500 dark:text-zinc-400">
-                  <div className="inline-flex items-center gap-2">
-                    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-indigo-500/15 text-indigo-400">
+                <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-slate-500 dark:text-zinc-400">
+                  <div className="inline-flex items-center gap-2.5 rounded-full border border-slate-200/80 dark:border-[#27272A] bg-white/80 dark:bg-[#111114]/80 px-3.5 py-1.5">
+                    <div className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-500/20 text-indigo-400">
                       <User className="h-3.5 w-3.5" />
                     </div>
-                    <span className="font-medium text-slate-800 dark:text-zinc-200">
+                    <span className="font-semibold text-slate-800 dark:text-zinc-200">
                       {(post as { user?: { name: string } }).user?.name ||
-                        (isAr ? "فريق التحرير" : "Engineering Team")}
+                        "ProgDev Team"}
                     </span>
                   </div>
 
                   <div className="inline-flex items-center gap-1.5">
-                    <Calendar className="h-3.5 w-3.5" />
+                    <Calendar className="h-3.5 w-3.5 text-indigo-400" />
                     <span>
                       {formatDate((post as { created_at?: string }).created_at)}
                     </span>
@@ -550,17 +591,21 @@ function PostDetailsContent() {
                 </div>
               </header>
 
-              {/* Dynamic SVG Hero Banner */}
-              <HeroVisual kind={meta.kind} />
+              {/* Featured Image or Dynamic SVG Banner */}
+              <HeroVisual
+                kind={meta.kind}
+                image={post.featured_image}
+                alt={isAr ? post.title_ar : post.title_en}
+              />
 
               {/* Article Body */}
-              <div className="rounded-2xl border border-slate-200 dark:border-[#27272A] bg-white/90 dark:bg-[#111114]/90 p-6 sm:p-10 shadow-xl space-y-6">
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-400">
+              <div className="rounded-3xl border border-slate-200/80 dark:border-[#27272A] bg-white/95 dark:bg-[#111114]/90 backdrop-blur-sm p-6 sm:p-12 shadow-xl space-y-6">
+                <div className="flex items-center gap-2 pb-4 border-b border-slate-100 dark:border-[#27272A] text-xs font-semibold uppercase tracking-wider text-indigo-400">
                   <BookOpen className="h-4 w-4" />
                   <span>{isAr ? "محتوى المقال" : "Article Content"}</span>
                 </div>
 
-                <div className="whitespace-pre-line text-base sm:text-[17px] leading-8 text-slate-700 dark:text-zinc-300">
+                <div className="whitespace-pre-line text-base sm:text-[17.5px] leading-[1.95] text-slate-700 dark:text-zinc-300">
                   {isAr
                     ? post.content_ar || post.excerpt_ar
                     : post.content_en || post.excerpt_en}
@@ -569,25 +614,40 @@ function PostDetailsContent() {
 
               {/* Related Articles */}
               {relatedPosts.length > 0 && (
-                <section className="pt-4 space-y-5">
-                  <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                <section className="pt-6 space-y-5">
+                  <h2 className="text-xl font-bold text-slate-900 dark:text-white">
                     {isAr ? "مقالات ذات صلة" : "Continue Reading"}
                   </h2>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     {relatedPosts.map((rp) => {
                       const rm = getCategoryMeta(
                         rp.category?.slug,
                         rp.category?.name_en,
                       );
+                      const rpImage = rp.featured_image
+                        ? rp.featured_image.startsWith("http")
+                          ? rp.featured_image
+                          : `${API_BASE}${rp.featured_image}`
+                        : null;
                       return (
                         <Link
                           key={rp.id}
                           href={`/posts/${rp.slug}`}
-                          className={`group overflow-hidden rounded-xl border border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#111114] transition flex flex-col justify-between ${rm.borderHover}`}
+                          className={`group overflow-hidden rounded-2xl border border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#111114] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl flex flex-col justify-between ${rm.borderHover}`}
                         >
-                          <div
-                            className={`h-1.5 w-full bg-linear-to-r ${rm.glow.replace("/20", "").replace("/25", "").replace("/10", "/60")}`}
-                          />
+                          {rpImage ? (
+                            <div className="aspect-[16/9] w-full overflow-hidden border-b border-slate-200 dark:border-[#27272A] bg-[#0B0A16]">
+                              <img
+                                src={rpImage}
+                                alt={isAr ? rp.title_ar : rp.title_en}
+                                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                              />
+                            </div>
+                          ) : (
+                            <div
+                              className={`h-1.5 w-full bg-linear-to-r ${rm.glow.replace("/20", "").replace("/25", "").replace("/10", "/60")}`}
+                            />
+                          )}
                           <div className="p-5 flex-1 flex flex-col justify-between">
                             <div>
                               {rp.category && (
@@ -599,7 +659,7 @@ function PostDetailsContent() {
                                     : rp.category.name_en}
                                 </span>
                               )}
-                              <h3 className="mt-1.5 text-sm font-bold text-slate-900 dark:text-white group-hover:text-indigo-400 transition line-clamp-2">
+                              <h3 className="mt-1.5 text-base font-bold text-slate-900 dark:text-white group-hover:text-indigo-400 transition line-clamp-2">
                                 {isAr ? rp.title_ar : rp.title_en}
                               </h3>
                             </div>
@@ -625,16 +685,15 @@ function PostDetailsContent() {
       <footer className="border-t border-slate-200/80 dark:border-[#27272A] bg-white dark:bg-[#09090B] py-7">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 text-center text-xs text-slate-500 dark:text-zinc-400">
           © 2026{" "}
-          <strong className="text-slate-800 dark:text-zinc-200">
-            GridsApp Hub
-          </strong>{" "}
-          — Bilingual Headless CMS | Laravel 11 API • Next.js 16 • TypeScript •
+          <strong className="text-slate-800 dark:text-zinc-200">ProgDev</strong>{" "}
+          — Developer Knowledge Hub | Laravel 11 API • Next.js 16 • TypeScript •
           Tailwind CSS
         </div>
       </footer>
     </div>
   );
 }
+
 export default function PostDetailsPage() {
   return (
     <Suspense
