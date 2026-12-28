@@ -19,84 +19,8 @@ import {
   BookOpen,
 } from "lucide-react";
 import { getPosts, type Post } from "@/lib/api";
-
-const API_BASE = (
-  process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api"
-).replace(/\/api\/?$/, "");
-
-type CardKind = "frontend" | "devops" | "architecture" | "security" | "backend";
-
-function getCategoryMeta(
-  slug = "",
-  name = "",
-): {
-  kind: CardKind;
-  badge: string;
-  glow: string;
-  borderHover: string;
-  accentText: string;
-} {
-  const key = `${slug} ${name}`.toLowerCase();
-
-  if (
-    key.includes("front") ||
-    key.includes("next") ||
-    key.includes("react") ||
-    key.includes("ui")
-  ) {
-    return {
-      kind: "frontend",
-      badge: "border-sky-500/30 bg-sky-500/10 text-sky-400",
-      glow: "from-sky-500/20 via-indigo-500/10 to-transparent",
-      borderHover: "hover:border-sky-500/40",
-      accentText: "text-sky-400",
-    };
-  }
-  if (
-    key.includes("devops") ||
-    key.includes("cloud") ||
-    key.includes("docker") ||
-    key.includes("deploy")
-  ) {
-    return {
-      kind: "devops",
-      badge: "border-emerald-500/30 bg-emerald-500/10 text-emerald-400",
-      glow: "from-emerald-500/20 via-teal-500/10 to-transparent",
-      borderHover: "hover:border-emerald-500/40",
-      accentText: "text-emerald-400",
-    };
-  }
-  if (
-    key.includes("arch") ||
-    key.includes("data") ||
-    key.includes("sql") ||
-    key.includes("schema")
-  ) {
-    return {
-      kind: "architecture",
-      badge: "border-amber-500/30 bg-amber-500/10 text-amber-400",
-      glow: "from-amber-500/20 via-orange-500/10 to-transparent",
-      borderHover: "hover:border-amber-500/40",
-      accentText: "text-amber-400",
-    };
-  }
-  if (key.includes("sec") || key.includes("auth") || key.includes("sanctum")) {
-    return {
-      kind: "security",
-      badge: "border-rose-500/30 bg-rose-500/10 text-rose-400",
-      glow: "from-rose-500/20 via-purple-500/10 to-transparent",
-      borderHover: "hover:border-rose-500/40",
-      accentText: "text-rose-400",
-    };
-  }
-  return {
-    kind: "backend",
-    badge: "border-indigo-500/30 bg-indigo-500/10 text-indigo-400",
-    glow: "from-indigo-500/25 via-violet-500/10 to-transparent",
-    borderHover: "hover:border-indigo-500/40",
-    accentText: "text-indigo-400",
-  };
-}
+import { getCategoryMeta, getImageUrl, type CardKind } from "@/lib/utils";
+import { Footer } from "@/components/Footer";
 
 /** بنر المقال: يعرض الصورة المرفوعة فعلياً إن وجدت، وإلا رسم SVG سينمائي */
 function HeroVisual({
@@ -108,8 +32,8 @@ function HeroVisual({
   image?: string | null;
   alt?: string;
 }) {
-  if (image) {
-    const imageUrl = image.startsWith("http") ? image : `${API_BASE}${image}`;
+  const imageUrl = getImageUrl(image);
+  if (imageUrl) {
     return (
       <div className="group relative overflow-hidden rounded-3xl border border-slate-200/80 dark:border-[#27272A] bg-[#080911] shadow-2xl">
         <div className="relative aspect-[16/9] sm:aspect-[21/10] w-full overflow-hidden">
@@ -126,7 +50,6 @@ function HeroVisual({
 
   return (
     <div className="relative overflow-hidden rounded-3xl border border-slate-200 dark:border-[#27272A] bg-[#080911] shadow-2xl">
-      {/* توهج خلفي */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,rgba(56,189,248,0.22),transparent_55%)]" />
       <div
         className={`absolute inset-0 ${
@@ -139,7 +62,6 @@ function HeroVisual({
                 : "bg-[radial-gradient(circle_at_70%_50%,rgba(99,102,241,0.32),transparent_60%)]"
         }`}
       />
-      {/* شبكة هندسية */}
       <div
         className="absolute inset-0 opacity-20"
         style={{
@@ -265,7 +187,6 @@ function HeroVisual({
                 rx="2.5"
                 fill="#818CF8"
               />
-
               <rect
                 x="0"
                 y="35"
@@ -285,7 +206,6 @@ function HeroVisual({
                 rx="2.5"
                 fill="#38BDF8"
               />
-
               <rect
                 x="0"
                 y="70"
@@ -624,11 +544,7 @@ function PostDetailsContent() {
                         rp.category?.slug,
                         rp.category?.name_en,
                       );
-                      const rpImage = rp.featured_image
-                        ? rp.featured_image.startsWith("http")
-                          ? rp.featured_image
-                          : `${API_BASE}${rp.featured_image}`
-                        : null;
+                      const rpImage = getImageUrl(rp.featured_image);
                       return (
                         <Link
                           key={rp.id}
@@ -681,15 +597,7 @@ function PostDetailsContent() {
         </main>
       </div>
 
-      {/* Footer */}
-      <footer className="border-t border-slate-200/80 dark:border-[#27272A] bg-white dark:bg-[#09090B] py-7">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 text-center text-xs text-slate-500 dark:text-zinc-400">
-          © 2026{" "}
-          <strong className="text-slate-800 dark:text-zinc-200">ProgDev</strong>{" "}
-          — Developer Knowledge Hub | Laravel 11 API • Next.js 16 • TypeScript •
-          Tailwind CSS
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

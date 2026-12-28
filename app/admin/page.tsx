@@ -1,32 +1,26 @@
 "use client";
 
 import { useEffect, useState, useMemo, FormEvent } from "react";
-import Link from "next/link";
 import {
-  ArrowLeft,
-  ArrowRight,
+  AlertCircle,
   CheckCircle2,
-  Edit3,
-  FileText,
   Globe,
-  Layers,
-  LayoutDashboard,
   Loader2,
-  LogOut,
   Menu,
   Moon,
   Plus,
   Search,
   ShieldCheck,
-  Sparkles,
   Sun,
-  Trash2,
-  X,
-  AlertCircle,
-  BookOpen,
 } from "lucide-react";
 import { useAppPreferences } from "@/components/AppPreferencesProvider";
 import { ConfirmDeleteModal } from "@/components/ConfirmDeleteModal";
+import { AdminLogin } from "@/components/admin/AdminLogin";
+import { AdminSidebar } from "@/components/admin/AdminSidebar";
+import { StatsCards } from "@/components/admin/StatsCards";
+import { PostModal } from "@/components/admin/PostModal";
+import { CategoryModal } from "@/components/admin/CategoryModal";
+import { ArticlesTable } from "@/components/admin/ArticlesTable";
 import {
   getCategories,
   createCategory,
@@ -44,6 +38,7 @@ import {
   type AdminUser,
   type PostPayload,
 } from "@/lib/api";
+import { getImageUrl } from "@/lib/utils";
 
 const EMPTY_FORM: PostPayload = {
   title_en: "",
@@ -65,13 +60,9 @@ type DeleteTarget =
   | { type: "category"; item: Category }
   | { type: "post"; item: Post }
   | null;
-const API_BASE = (
-  process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api"
-).replace(/\/api\/?$/, "");
 
 export default function AdminDashboardPage() {
   const { isAr, toggleLang, darkMode, toggleDarkMode } = useAppPreferences();
-  const BackArrow = isAr ? ArrowRight : ArrowLeft;
 
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<AdminUser | null>(null);
@@ -105,7 +96,7 @@ export default function AdminDashboardPage() {
     "all" | "published" | "draft"
   >("all");
 
-  // Modal
+  // Post Modal
   const [modalOpen, setModalOpen] = useState(false);
   const [editingPost, setEditingPost] = useState<Post | null>(null);
   const [form, setForm] = useState<PostPayload>(EMPTY_FORM);
@@ -114,7 +105,7 @@ export default function AdminDashboardPage() {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
 
-  // Categories Modal
+  // Category Modal
   const [catModalOpen, setCatModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [catForm, setCatForm] = useState<CategoryPayload>({
@@ -124,47 +115,16 @@ export default function AdminDashboardPage() {
     description_en: "",
     description_ar: "",
   });
-
   const [catSaving, setCatSaving] = useState(false);
   const [catError, setCatError] = useState("");
-  const showToast = (type: "success" | "error", message: string) => {
-    setToast({ type, message });
-    setTimeout(() => setToast(null), 3500);
-  };
+
+  // Delete Modal
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const handleConfirmDelete = async () => {
-    if (!deleteTarget) return;
-    try {
-      setDeleting(true);
-      if (deleteTarget.type === "category") {
-        await deleteCategory(deleteTarget.item.id);
-        setCategories((prev) =>
-          prev.filter((c) => c.id !== deleteTarget.item.id),
-        );
-        if (selectedCategory === deleteTarget.item.id) {
-          setSelectedCategory("all");
-        }
-        showToast("success", isAr ? "تم حذف التصنيف" : "Category deleted");
-      } else {
-        await deletePost(deleteTarget.item.id);
-        setPosts((prev) => prev.filter((p) => p.id !== deleteTarget.item.id));
-        showToast("success", isAr ? "تم حذف المقال" : "Article deleted");
-      }
-      setDeleteTarget(null);
-    } catch (err) {
-      showToast(
-        "error",
-        err instanceof Error
-          ? err.message
-          : isAr
-            ? "تعذّر الحذف"
-            : "Failed to delete",
-      );
-    } finally {
-      setDeleting(false);
-    }
+  const showToast = (type: "success" | "error", message: string) => {
+    setToast({ type, message });
+    setTimeout(() => setToast(null), 3500);
   };
 
   useEffect(() => {
@@ -284,6 +244,39 @@ export default function AdminDashboardPage() {
     setUser(null);
   };
 
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    try {
+      setDeleting(true);
+      if (deleteTarget.type === "category") {
+        await deleteCategory(deleteTarget.item.id);
+        setCategories((prev) =>
+          prev.filter((c) => c.id !== deleteTarget.item.id),
+        );
+        if (selectedCategory === deleteTarget.item.id) {
+          setSelectedCategory("all");
+        }
+        showToast("success", isAr ? "تم حذف التصنيف" : "Category deleted");
+      } else {
+        await deletePost(deleteTarget.item.id);
+        setPosts((prev) => prev.filter((p) => p.id !== deleteTarget.item.id));
+        showToast("success", isAr ? "تم حذف المقال" : "Article deleted");
+      }
+      setDeleteTarget(null);
+    } catch (err) {
+      showToast(
+        "error",
+        err instanceof Error
+          ? err.message
+          : isAr
+            ? "تعذّر الحذف"
+            : "Failed to delete",
+      );
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const handleToggleStatus = async (post: Post) => {
     const newStatus = post.status === "published" ? "draft" : "published";
     try {
@@ -298,7 +291,6 @@ export default function AdminDashboardPage() {
         status: newStatus,
       });
 
-      // تحديث فوري للجدول والعدادات بدون انتظار reload
       setPosts((prev) =>
         prev.map((p) =>
           p.id === post.id ? { ...p, ...updated, status: newStatus } : p,
@@ -350,14 +342,9 @@ export default function AdminDashboardPage() {
     setActionError("");
     setModalOpen(true);
     setImageFile(null);
-    setImagePreview(
-      post.featured_image
-        ? post.featured_image.startsWith("http")
-          ? post.featured_image
-          : `${API_BASE}${post.featured_image}`
-        : null,
-    );
+    setImagePreview(getImageUrl(post.featured_image));
   };
+
   const openCreateCategory = () => {
     setEditingCategory(null);
     setCatForm({
@@ -460,119 +447,24 @@ export default function AdminDashboardPage() {
     );
   }
 
-  /* ================= LOGIN SCREEN ================= */
   if (!token) {
     return (
-      <div
-        className={`min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900 dark:bg-[#09090B] dark:text-zinc-100 transition-colors ${
-          isAr ? "font-(--font-cairo)" : "font-(--font-inter)"
-        }`}
-      >
-        <div className="pointer-events-none fixed inset-0 overflow-hidden">
-          <div className="absolute -top-40 start-1/2 -translate-x-1/2 h-96 w-[44rem] rounded-full bg-indigo-500/15 blur-3xl" />
-        </div>
-
-        <header className="relative z-10 mx-auto flex w-full items-center justify-between px-4 sm:px-6 h-16">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition"
-          >
-            <BackArrow className="h-4 w-4" />
-            <span>{isAr ? "العودة للرئيسية" : "Back to Hub"}</span>
-          </Link>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={toggleLang}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/80 px-3 text-sm font-semibold backdrop-blur-md hover:border-slate-400 dark:hover:border-zinc-600 transition cursor-pointer"
-            >
-              <Globe className="h-3.5 w-3.5 text-indigo-500" />
-              {isAr ? "EN" : "العربية"}
-            </button>
-            <button
-              type="button"
-              onClick={toggleDarkMode}
-              aria-label="Toggle theme"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md hover:border-slate-400 dark:hover:border-zinc-600 transition cursor-pointer"
-            >
-              {darkMode ? (
-                <Sun className="h-4 w-4" />
-              ) : (
-                <Moon className="h-4 w-4" />
-              )}
-            </button>
-          </div>
-        </header>
-
-        <main className="relative z-10 flex flex-1 items-center justify-center px-4 pb-16">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200/80 dark:border-zinc-800/80 bg-white/90 dark:bg-zinc-950/80 p-8 shadow-2xl backdrop-blur-xl space-y-6">
-            <div className="space-y-2 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/25">
-                <ShieldCheck className="h-6 w-6" />
-              </div>
-              <h1 className="text-xl font-bold tracking-tight">
-                {isAr ? "ProgDev — لوحة التحكم" : "ProgDev Admin"}
-              </h1>
-              <p className="text-sm text-slate-500 dark:text-zinc-400">
-                {isAr
-                  ? "سجّل الدخول لإدارة المقالات والتصنيفات باللغتين"
-                  : "Sign in to manage bilingual articles & categories"}
-              </p>
-            </div>
-
-            {loginError && (
-              <div className="flex items-center gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-500">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{loginError}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleLogin} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="block text-sm font-medium text-slate-700 dark:text-zinc-300">
-                  {isAr ? "البريد الإلكتروني" : "Email Address"}
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@progdev.dev"
-                  className="w-full rounded-lg border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900/60 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block text-sm font-medium text-slate-700 dark:text-zinc-300">
-                  {isAr ? "كلمة المرور" : "Password"}
-                </label>
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full rounded-lg border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900/60 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={loginLoading}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-60 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/20 transition cursor-pointer"
-              >
-                {loginLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-                {isAr ? "دخول للوحة التحكم" : "Sign In"}
-              </button>
-            </form>
-          </div>
-        </main>
-      </div>
+      <AdminLogin
+        isAr={isAr}
+        darkMode={darkMode}
+        toggleLang={toggleLang}
+        toggleDarkMode={toggleDarkMode}
+        email={email}
+        password={password}
+        loginLoading={loginLoading}
+        loginError={loginError}
+        onEmailChange={setEmail}
+        onPasswordChange={setPassword}
+        onSubmit={handleLogin}
+      />
     );
   }
 
-  /* ================= AUTHENTICATED DASHBOARD ================= */
   return (
     <div
       className={`min-h-screen flex bg-[#F8FAFC] text-slate-900 dark:bg-[#09090B] dark:text-zinc-100 transition-colors ${
@@ -597,163 +489,23 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* Mobile Sidebar Backdrop */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
-
-      {/* Sidebar */}
-      <aside
-        className={`fixed inset-y-0 start-0 z-50 w-64 border-e border-slate-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#0C0C0F] flex flex-col transition-transform duration-200 lg:static lg:translate-x-0 ${
-          sidebarOpen
-            ? "translate-x-0"
-            : isAr
-              ? "translate-x-full lg:translate-x-0"
-              : "-translate-x-full lg:translate-x-0"
-        }`}
-      >
-        <div className="flex h-16 items-center justify-between px-5 border-b border-slate-200/80 dark:border-zinc-800/80">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/20">
-              <Sparkles className="h-4 w-4" />
-            </div>
-            <div className="leading-tight">
-              <p className="text-sm font-bold tracking-tight">ProgDev</p>
-              <p className="text-xs font-medium text-slate-500 dark:text-zinc-500">
-                {isAr ? "لوحة الإدارة" : "Admin Console"}
-              </p>
-            </div>
-          </Link>
-          <button
-            type="button"
-            onClick={() => setSidebarOpen(false)}
-            className="lg:hidden rounded-lg p-1.5 hover:bg-slate-100 dark:hover:bg-zinc-800"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        <nav className="flex-1 p-3 space-y-1">
-          <div className="px-3 py-2.5 text-sm font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500">
-            {isAr ? "إدارة المحتوى" : "Workspace"}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setSelectedCategory("all")}
-            className={`w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition cursor-pointer ${
-              selectedCategory === "all"
-                ? "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20"
-                : "text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800/60"
-            }`}
-          >
-            <LayoutDashboard className="h-4 w-4" />
-            <span>{isAr ? "جميع المقالات" : "All Articles"}</span>
-            <span className="ms-auto rounded-full bg-slate-200/80 dark:bg-zinc-800 px-2 py-0.5 text-xs font-semibold">
-              {totalPosts || posts.length}
-            </span>
-          </button>
-
-          <Link
-            href="/"
-            className="w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800/60 transition"
-          >
-            <BookOpen className="h-4 w-4" />
-            <span>{isAr ? "عرض الموقع الرئيسي" : "Live Hub"}</span>
-          </Link>
-
-          <div className="pt-5 px-3 py-2 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-            <span>{isAr ? "التصنيفات" : "Categories"}</span>
-            <button
-              type="button"
-              onClick={openCreateCategory}
-              title={isAr ? "إضافة تصنيف" : "Add category"}
-              className="rounded-md p-1 hover:bg-indigo-500/15 hover:text-indigo-500 transition cursor-pointer"
-            >
-              <Plus className="h-3.5 w-3.5" />
-            </button>
-          </div>
-
-          <div className="space-y-0.5">
-            {categories.map((cat) => {
-              const count = posts.filter(
-                (p) => p.category?.id === cat.id,
-              ).length;
-              return (
-                <div key={cat.id} className="group flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedCategory(cat.id);
-                      setSidebarOpen(false);
-                    }}
-                    className={`flex-1 flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition cursor-pointer min-w-0 ${
-                      selectedCategory === cat.id
-                        ? "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400"
-                        : "text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800/60"
-                    }`}
-                  >
-                    <span className="truncate">
-                      {isAr ? cat.name_ar : cat.name_en}
-                    </span>
-                    <span className="text-xs text-slate-500 dark:text-zinc-400">
-                      {count}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => openEditCategory(cat)}
-                    title={isAr ? "تعديل" : "Edit"}
-                    className="opacity-0 group-hover:opacity-100 rounded p-1 text-slate-400 hover:text-indigo-500 transition cursor-pointer"
-                  >
-                    <Edit3 className="h-3.5 w-3.5" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setDeleteTarget({ type: "category", item: cat })
-                    }
-                    title={isAr ? "حذف" : "Delete"}
-                    className="opacity-0 group-hover:opacity-100 rounded p-1 text-slate-400 hover:text-rose-500 transition cursor-pointer"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </nav>
-
-        <div className="p-3 border-t border-slate-200/80 dark:border-zinc-800/80 space-y-2">
-          <div className="flex items-center gap-2.5 rounded-lg bg-slate-100/80 dark:bg-zinc-900/70 px-3 py-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-500/20 text-sm font-bold text-indigo-600 dark:text-indigo-400">
-              {(user?.name || "A").charAt(0).toUpperCase()}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold">
-                {user?.name || "Admin"}
-              </p>
-              <p className="truncate text-xs text-slate-500 dark:text-zinc-500">
-                {user?.email || "admin@progdev.dev"}
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-rose-500/20 bg-rose-500/5 hover:bg-rose-500/15 py-2 text-sm font-semibold text-rose-500 transition cursor-pointer"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            <span>{isAr ? "تسجيل الخروج" : "Sign Out"}</span>
-          </button>
-        </div>
-      </aside>
+      <AdminSidebar
+        isAr={isAr}
+        sidebarOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        user={user}
+        posts={posts}
+        totalPosts={totalPosts}
+        categories={categories}
+        selectedCategory={selectedCategory}
+        onSelectCategory={setSelectedCategory}
+        onCreateCategory={openCreateCategory}
+        onEditCategory={openEditCategory}
+        onDeleteCategory={(cat) =>
+          setDeleteTarget({ type: "category", item: cat })
+        }
+        onLogout={handleLogout}
+      />
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
@@ -813,7 +565,6 @@ export default function AdminDashboardPage() {
 
         {/* Dashboard Body */}
         <main className="mx-auto w-full px-4 sm:px-6 py-8 space-y-6">
-          {/* Heading */}
           <div>
             <h1 className="text-3xl font-extrabold tracking-tight">
               {isAr ? "إدارة المحتوى" : "Content Overview"}
@@ -825,48 +576,13 @@ export default function AdminDashboardPage() {
             </p>
           </div>
 
-          {/* KPI Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="rounded-xl border border-slate-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111114] p-5 space-y-2 shadow-sm">
-              <div className="flex items-center justify-between text-sm text-slate-500 dark:text-zinc-400">
-                <span>{isAr ? "إجمالي المقالات" : "Total Articles"}</span>
-                <FileText className="h-4 w-4 text-indigo-500" />
-              </div>
-              <p className="text-3xl font-bold tracking-tight">
-                {totalPosts || posts.length}
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-slate-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111114] p-5 space-y-2 shadow-sm">
-              <div className="flex items-center justify-between text-sm text-slate-500 dark:text-zinc-400">
-                <span>{isAr ? "المنشور" : "Published"}</span>
-                <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-              </div>
-              <p className="text-3xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
-                {publishedCount}
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-slate-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111114] p-5 space-y-2 shadow-sm">
-              <div className="flex items-center justify-between text-sm text-slate-500 dark:text-zinc-400">
-                <span>{isAr ? "المسودات" : "Drafts"}</span>
-                <Edit3 className="h-4 w-4 text-amber-500" />
-              </div>
-              <p className="text-3xl font-bold tracking-tight text-amber-600 dark:text-amber-400">
-                {draftCount}
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-slate-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111114] p-5 space-y-2 shadow-sm">
-              <div className="flex items-center justify-between text-sm text-slate-500 dark:text-zinc-400">
-                <span>{isAr ? "التصنيفات النشطة" : "Active Categories"}</span>
-                <Layers className="h-4 w-4 text-violet-500" />
-              </div>
-              <p className="text-3xl font-bold tracking-tight">
-                {activeCategoriesCount}
-              </p>
-            </div>
-          </div>
+          <StatsCards
+            isAr={isAr}
+            totalCount={totalPosts || posts.length}
+            publishedCount={publishedCount}
+            draftCount={draftCount}
+            activeCategoriesCount={activeCategoriesCount}
+          />
 
           {/* Status Filter Pills */}
           <div className="flex w-fit items-center gap-1 rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#111114] p-1">
@@ -941,552 +657,59 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* Articles Table */}
-          <div className="overflow-hidden rounded-2xl border border-slate-200/80 dark:border-zinc-800/80 bg-white dark:bg-[#111114] shadow-sm">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm text-start">
-                <thead className="border-b border-slate-200/80 dark:border-zinc-800/80 bg-slate-50/80 dark:bg-zinc-950/60 text-sm text-slate-500 dark:text-zinc-400">
-                  <tr>
-                    <th className="px-5 py-3.5 font-semibold text-start">
-                      {isAr ? "المقال" : "Article"}
-                    </th>
-                    <th className="px-5 py-3.5 font-semibold text-start">
-                      {isAr ? "التصنيف" : "Category"}
-                    </th>
-                    <th className="px-5 py-3.5 font-semibold text-start">
-                      {isAr ? "الحالة" : "Status"}
-                    </th>
-                    <th className="px-5 py-3.5 font-semibold text-start">
-                      Slug
-                    </th>
-                    <th className="px-5 py-3.5 font-semibold text-end">
-                      {isAr ? "إجراءات" : "Actions"}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200/70 dark:divide-zinc-800/70">
-                  {postsLoading ? (
-                    <tr>
-                      <td
-                        colSpan={5}
-                        className="px-5 py-12 text-center text-slate-500 dark:text-zinc-400"
-                      >
-                        <Loader2 className="h-5 w-5 animate-spin inline me-2" />
-                        {isAr
-                          ? "جاري تحميل المقالات..."
-                          : "Loading articles..."}
-                      </td>
-                    </tr>
-                  ) : filteredPosts.length === 0 ? (
-                    <tr>
-                      <td
-                        colSpan={5}
-                        className="px-5 py-12 text-center text-slate-500 dark:text-zinc-400"
-                      >
-                        {isAr
-                          ? "لا توجد مقالات مطابقة للبحث أو الفلتر."
-                          : "No articles match your search or filter."}
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredPosts.map((post) => (
-                      <tr
-                        key={post.id}
-                        className="hover:bg-slate-50/70 dark:hover:bg-zinc-900/40 transition"
-                      >
-                        <td className="px-5 py-4 max-w-md">
-                          <p className="font-semibold text-slate-900 dark:text-zinc-100 truncate">
-                            {isAr ? post.title_ar : post.title_en}
-                          </p>
-                          {(isAr ? post.excerpt_ar : post.excerpt_en) && (
-                            <p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-400 truncate">
-                              {isAr ? post.excerpt_ar : post.excerpt_en}
-                            </p>
-                          )}
-                        </td>
-
-                        <td className="px-5 py-4 whitespace-nowrap">
-                          <span className="inline-flex items-center rounded-full border border-indigo-500/20 bg-indigo-500/10 px-2.5 py-0.5 text-xs font-medium text-indigo-600 dark:text-indigo-400">
-                            {post.category
-                              ? isAr
-                                ? post.category.name_ar
-                                : post.category.name_en
-                              : isAr
-                                ? "عام"
-                                : "General"}
-                          </span>
-                        </td>
-
-                        <td className="px-5 py-4 whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={() => handleToggleStatus(post)}
-                            title={
-                              isAr
-                                ? "اضغط لتغيير الحالة"
-                                : "Click to toggle status"
-                            }
-                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium cursor-pointer transition hover:opacity-80 ${
-                              post.status === "published"
-                                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
-                                : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20"
-                            }`}
-                          >
-                            <span
-                              className={`h-1.5 w-1.5 rounded-full ${
-                                post.status === "published"
-                                  ? "bg-emerald-500"
-                                  : "bg-amber-500"
-                              }`}
-                            />
-                            {post.status === "published"
-                              ? isAr
-                                ? "منشور"
-                                : "Published"
-                              : isAr
-                                ? "مسودة"
-                                : "Draft"}
-                          </button>
-                        </td>
-
-                        <td className="px-5 py-4 whitespace-nowrap font-mono text-xs text-slate-500 dark:text-zinc-400">
-                          {post.slug}
-                        </td>
-
-                        <td className="px-5 py-4 whitespace-nowrap text-end">
-                          <div className="inline-flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => openEditModal(post)}
-                              title={isAr ? "تعديل" : "Edit"}
-                              className="rounded-lg border border-slate-200 dark:border-zinc-800 p-1.5 text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer"
-                            >
-                              <Edit3 className="h-4 w-4" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setDeleteTarget({ type: "post", item: post })
-                              }
-                              title={isAr ? "حذف" : "Delete"}
-                              className="rounded-lg border border-slate-200 dark:border-zinc-800 p-1.5 text-slate-600 dark:text-zinc-400 hover:bg-rose-500/10 hover:border-rose-500/30 hover:text-rose-500 transition cursor-pointer"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Pagination Bar */}
-            {totalPosts > 0 && (
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-200/80 dark:border-zinc-800/80 bg-slate-50/50 dark:bg-zinc-950/40 px-5 py-3 text-sm">
-                <p className="text-slate-500 dark:text-zinc-400">
-                  {isAr
-                    ? `صفحة ${currentPage} من ${lastPage} — إجمالي ${totalPosts} مقال`
-                    : `Page ${currentPage} of ${lastPage} — ${totalPosts} total articles`}
-                </p>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={currentPage <= 1 || postsLoading}
-                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    className="rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-1.5 font-medium text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
-                  >
-                    {isAr ? "السابق" : "Previous"}
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={currentPage >= lastPage || postsLoading}
-                    onClick={() =>
-                      setCurrentPage((p) => Math.min(lastPage, p + 1))
-                    }
-                    className="rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-1.5 font-medium text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
-                  >
-                    {isAr ? "التالي" : "Next"}
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
+          <ArticlesTable
+            isAr={isAr}
+            posts={filteredPosts}
+            loading={postsLoading}
+            currentPage={currentPage}
+            lastPage={lastPage}
+            totalPosts={totalPosts}
+            onToggleStatus={handleToggleStatus}
+            onEdit={openEditModal}
+            onDelete={(post) => setDeleteTarget({ type: "post", item: post })}
+            onPageChange={setCurrentPage}
+          />
         </main>
       </div>
 
-      {/* Create / Edit Modal */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#111114] p-6 shadow-2xl space-y-5">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold">
-                {editingPost
-                  ? isAr
-                    ? "تعديل المقال"
-                    : "Edit Article"
-                  : isAr
-                    ? "إنشاء مقال جديد"
-                    : "New Article"}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+      <PostModal
+        open={modalOpen}
+        isAr={isAr}
+        editingPost={editingPost}
+        form={form}
+        categories={categories}
+        categoriesLoading={categoriesLoading}
+        saving={saving}
+        actionError={actionError}
+        imageFile={imageFile}
+        imagePreview={imagePreview}
+        onClose={() => setModalOpen(false)}
+        onFormChange={setForm}
+        onImageSelect={(file) => {
+          setImageFile(file);
+          if (file) {
+            setImagePreview(URL.createObjectURL(file));
+          }
+        }}
+        onRemoveImage={() => {
+          setImageFile(null);
+          setImagePreview(null);
+        }}
+        onSubmit={handleSavePost}
+      />
 
-            {actionError && (
-              <div className="flex items-center gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-500">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{actionError}</span>
-              </div>
-            )}
+      <CategoryModal
+        open={catModalOpen}
+        isAr={isAr}
+        editingCategory={editingCategory}
+        catForm={catForm}
+        saving={catSaving}
+        error={catError}
+        onClose={() => setCatModalOpen(false)}
+        onChange={setCatForm}
+        onSubmit={handleSaveCategory}
+      />
 
-            <form onSubmit={handleSavePost} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-zinc-300">
-                    {isAr ? "العنوان (إنجليزي)" : "Title (EN)"}
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={form.title_en}
-                    onChange={(e) =>
-                      setForm({ ...form, title_en: e.target.value })
-                    }
-                    className="w-full rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm outline-none focus:border-indigo-500"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-zinc-300">
-                    {isAr ? "العنوان (عربي)" : "Title (AR)"}
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    dir="rtl"
-                    value={form.title_ar}
-                    onChange={(e) =>
-                      setForm({ ...form, title_ar: e.target.value })
-                    }
-                    className="w-full rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm outline-none focus:border-indigo-500"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-zinc-300">
-                    {isAr ? "التصنيف" : "Category"}
-                  </label>
-                  <select
-                    value={form.category_id}
-                    onChange={(e) =>
-                      setForm({ ...form, category_id: Number(e.target.value) })
-                    }
-                    disabled={categoriesLoading}
-                    className="w-full rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 outline-none focus:border-indigo-500"
-                  >
-                    {categories.map((cat) => (
-                      <option key={cat.id} value={cat.id}>
-                        {isAr ? cat.name_ar : cat.name_en}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-zinc-300">
-                    {isAr ? "الحالة" : "Status"}
-                  </label>
-                  <select
-                    value={form.status || "published"}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        status: e.target.value as "draft" | "published",
-                      })
-                    }
-                    className="w-full rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-slate-900 dark:text-zinc-100 outline-none focus:border-indigo-500"
-                  >
-                    <option value="published">
-                      {isAr ? "منشور (Published)" : "Published"}
-                    </option>
-                    <option value="draft">
-                      {isAr ? "مسودة (Draft)" : "Draft"}
-                    </option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <label className="block text-sm font-medium text-slate-700 dark:text-zinc-300">
-                  {isAr
-                    ? "الصورة البارزة (اختياري)"
-                    : "Featured Image (Optional)"}
-                </label>
-
-                <div className="flex items-center gap-3 rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-2">
-                  <label className="shrink-0 cursor-pointer rounded-md bg-indigo-600 hover:bg-indigo-500 px-3.5 py-1.5 text-xs font-semibold text-white transition">
-                    <span>
-                      {imageFile
-                        ? isAr
-                          ? "تغيير الملف"
-                          : "Change File"
-                        : imagePreview
-                          ? isAr
-                            ? "تغيير الصورة"
-                            : "Replace Image"
-                          : isAr
-                            ? "اختيار صورة"
-                            : "Choose File"}
-                    </span>
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/jpg,image/webp"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0] || null;
-                        setImageFile(file);
-                        if (file) {
-                          setImagePreview(URL.createObjectURL(file));
-                        }
-                      }}
-                    />
-                  </label>
-
-                  <span className="truncate text-xs text-slate-500 dark:text-zinc-400">
-                    {imageFile
-                      ? imageFile.name
-                      : imagePreview
-                        ? isAr
-                          ? "يوجد صورة حالية (يمكنك رفع صورة جديدة لاستبدالها)"
-                          : "Current image loaded (choose a new file to replace)"
-                        : isAr
-                          ? "لم يتم اختيار ملف"
-                          : "No file chosen"}
-                  </span>
-                </div>
-
-                {imagePreview && (
-                  <div className="mt-2.5 flex items-center gap-3">
-                    <img
-                      src={imagePreview}
-                      alt="Preview"
-                      className="h-20 w-32 rounded-lg object-cover border border-slate-200 dark:border-zinc-800"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setImageFile(null);
-                        setImagePreview(null);
-                      }}
-                      className="text-xs font-medium text-rose-500 hover:underline cursor-pointer"
-                    >
-                      {isAr ? "إزالة المعاينة" : "Remove preview"}
-                    </button>
-                  </div>
-                )}
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-zinc-300">
-                    {isAr ? "مقتطف (إنجليزي)" : "Excerpt (EN)"}
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={form.excerpt_en || ""}
-                    onChange={(e) =>
-                      setForm({ ...form, excerpt_en: e.target.value })
-                    }
-                    className="w-full rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm outline-none focus:border-indigo-500"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-zinc-300">
-                    {isAr ? "مقتطف (عربي)" : "Excerpt (AR)"}
-                  </label>
-                  <textarea
-                    rows={2}
-                    dir="rtl"
-                    value={form.excerpt_ar || ""}
-                    onChange={(e) =>
-                      setForm({ ...form, excerpt_ar: e.target.value })
-                    }
-                    className="w-full rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm outline-none focus:border-indigo-500"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-zinc-300">
-                    {isAr ? "المحتوى (إنجليزي)" : "Content (EN)"}
-                  </label>
-                  <textarea
-                    rows={5}
-                    required
-                    value={form.content_en}
-                    onChange={(e) =>
-                      setForm({ ...form, content_en: e.target.value })
-                    }
-                    className="w-full rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm outline-none focus:border-indigo-500"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-zinc-300">
-                    {isAr ? "المحتوى (عربي)" : "Content (AR)"}
-                  </label>
-                  <textarea
-                    rows={5}
-                    required
-                    dir="rtl"
-                    value={form.content_ar}
-                    onChange={(e) =>
-                      setForm({ ...form, content_ar: e.target.value })
-                    }
-                    className="w-full rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm outline-none focus:border-indigo-500"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="rounded-lg border border-slate-200 dark:border-zinc-800 px-4 py-2 text-sm font-medium hover:bg-slate-100 dark:hover:bg-zinc-800 transition cursor-pointer"
-                >
-                  {isAr ? "إلغاء" : "Cancel"}
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-60 px-5 py-2 text-sm font-semibold text-white transition cursor-pointer"
-                >
-                  {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                  {editingPost
-                    ? isAr
-                      ? "حفظ التغييرات"
-                      : "Save Changes"
-                    : isAr
-                      ? "إنشاء المقال"
-                      : "Create Article"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-      {/* Create / Edit Category Modal */}
-      {catModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#111114] p-6 shadow-2xl space-y-5">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold">
-                {editingCategory
-                  ? isAr
-                    ? "تعديل التصنيف"
-                    : "Edit Category"
-                  : isAr
-                    ? "تصنيف جديد"
-                    : "New Category"}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setCatModalOpen(false)}
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            {catError && (
-              <div className="flex items-center gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-500">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{catError}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleSaveCategory} className="space-y-4">
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-zinc-300">
-                  {isAr ? "الاسم (إنجليزي)" : "Name (EN)"}
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={catForm.name_en}
-                  onChange={(e) =>
-                    setCatForm({ ...catForm, name_en: e.target.value })
-                  }
-                  className="w-full rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm outline-none focus:border-indigo-500"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-zinc-300">
-                  {isAr ? "الاسم (عربي)" : "Name (AR)"}
-                </label>
-                <input
-                  type="text"
-                  required
-                  dir="rtl"
-                  value={catForm.name_ar}
-                  onChange={(e) =>
-                    setCatForm({ ...catForm, name_ar: e.target.value })
-                  }
-                  className="w-full rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm outline-none focus:border-indigo-500"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-zinc-300">
-                  Slug ({isAr ? "اختياري" : "Optional"})
-                </label>
-                <input
-                  type="text"
-                  value={catForm.slug || ""}
-                  onChange={(e) =>
-                    setCatForm({ ...catForm, slug: e.target.value })
-                  }
-                  placeholder="e.g. devops-cloud"
-                  className="w-full rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm font-mono outline-none focus:border-indigo-500"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setCatModalOpen(false)}
-                  className="rounded-lg border border-slate-200 dark:border-zinc-800 px-4 py-2 text-sm font-medium hover:bg-slate-100 dark:hover:bg-zinc-800 transition cursor-pointer"
-                >
-                  {isAr ? "إلغاء" : "Cancel"}
-                </button>
-                <button
-                  type="submit"
-                  disabled={catSaving}
-                  className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-60 px-5 py-2 text-sm font-semibold text-white transition cursor-pointer"
-                >
-                  {catSaving && <Loader2 className="h-4 w-4 animate-spin" />}
-                  {editingCategory
-                    ? isAr
-                      ? "حفظ"
-                      : "Save"
-                    : isAr
-                      ? "إضافة"
-                      : "Add"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
       <ConfirmDeleteModal
         open={deleteTarget !== null}
         loading={deleting}

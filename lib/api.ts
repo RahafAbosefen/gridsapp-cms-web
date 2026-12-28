@@ -33,27 +33,6 @@ export interface Post {
   };
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api";
-
-export async function getCategories(): Promise<Category[]> {
-  const res = await fetch(`${API_URL}/categories`, { cache: "no-store" });
-  if (!res.ok) throw new Error("Failed to fetch categories");
-  const data = await res.json();
-  return data.data ?? data;
-}
-
-export async function getPosts(
-  status?: "all" | "published" | "draft",
-): Promise<Post[]> {
-  const query = status && status !== "all" ? `?status=${status}` : "";
-  const res = await fetch(`${API_URL}/posts${query}`, {
-    cache: "no-store",
-  });
-  if (!res.ok) throw new Error("Failed to fetch posts");
-  const data = await res.json();
-  return data.data ?? data;
-}
-
 export interface AdminUser {
   id: number;
   name: string;
@@ -72,33 +51,36 @@ export interface PostPayload {
   status?: "draft" | "published";
 }
 
+export interface PaginatedResponse<T> {
+  data: T[];
+  current_page: number;
+  last_page: number;
+  per_page: number;
+  total: number;
+  from: number | null;
+  to: number | null;
+}
+
+export interface CategoryPayload {
+  name_en: string;
+  name_ar: string;
+  slug?: string;
+  description_en?: string;
+  description_ar?: string;
+}
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api";
+
 const getToken = () =>
   typeof window !== "undefined" ? localStorage.getItem("admin_token") : null;
 
-export async function loginAdmin(email: string, password: string) {
-  const res = await fetch(`${API_URL}/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({ email, password }),
-  });
-
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.message || "Login failed");
-  }
-  return data as { token: string; user: AdminUser };
-}
-
-export async function logoutAdmin() {
+function authHeaders(withJson = false): HeadersInit {
   const token = getToken();
-  if (!token) return;
-  await fetch(`${API_URL}/logout`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: "application/json",
-    },
-  });
+  return {
+    Accept: "application/json",
+    ...(withJson ? { "Content-Type": "application/json" } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
 }
 
 function buildPostFormData(payload: PostPayload, method?: "PUT") {
@@ -119,56 +101,21 @@ function buildPostFormData(payload: PostPayload, method?: "PUT") {
   return fd;
 }
 
-export async function createPost(payload: PostPayload) {
-  const token = getToken();
-  const res = await fetch(`${API_URL}/posts`, {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: buildPostFormData(payload),
-  });
+export async function getCategories(): Promise<Category[]> {
+  const res = await fetch(`${API_URL}/categories`, { cache: "no-store" });
+  if (!res.ok) throw new Error("Failed to fetch categories");
   const data = await res.json();
-  if (!res.ok) throw new Error(data.message || "Failed to create post");
-  return data;
+  return data.data ?? data;
 }
 
-export async function updatePost(id: number, payload: PostPayload) {
-  const token = getToken();
-  const res = await fetch(`${API_URL}/posts/${id}`, {
-    method: "POST", // مع _method=PUT عشان Laravel يقرأ الملف
-    headers: {
-      Accept: "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: buildPostFormData(payload, "PUT"),
-  });
+export async function getPosts(
+  status?: "all" | "published" | "draft",
+): Promise<Post[]> {
+  const query = status && status !== "all" ? `?status=${status}` : "";
+  const res = await fetch(`${API_URL}/posts${query}`, { cache: "no-store" });
+  if (!res.ok) throw new Error("Failed to fetch posts");
   const data = await res.json();
-  if (!res.ok) throw new Error(data.message || "Failed to update post");
-  return data;
-}
-
-export async function deletePost(id: number) {
-  const token = getToken();
-  const res = await fetch(`${API_URL}/posts/${id}`, {
-    method: "DELETE",
-    headers: {
-      Accept: "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-  });
-  if (!res.ok) throw new Error("Failed to delete post");
-}
-
-export interface PaginatedResponse<T> {
-  data: T[];
-  current_page: number;
-  last_page: number;
-  per_page: number;
-  total: number;
-  from: number | null;
-  to: number | null;
+  return data.data ?? data;
 }
 
 export async function getPostsPaginated(params?: {
@@ -190,25 +137,64 @@ export async function getPostsPaginated(params?: {
   return res.json();
 }
 
-export interface CategoryPayload {
-  name_en: string;
-  name_ar: string;
-  slug?: string;
-  description_en?: string;
-  description_ar?: string;
+export async function loginAdmin(email: string, password: string) {
+  const res = await fetch(`${API_URL}/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.message || "Login failed");
+  }
+  return data as { token: string; user: AdminUser };
+}
+
+export async function logoutAdmin() {
+  if (!getToken()) return;
+  await fetch(`${API_URL}/logout`, {
+    method: "POST",
+    headers: authHeaders(),
+  });
+}
+
+export async function createPost(payload: PostPayload) {
+  const res = await fetch(`${API_URL}/posts`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: buildPostFormData(payload),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || "Failed to create post");
+  return data;
+}
+
+export async function updatePost(id: number, payload: PostPayload) {
+  const res = await fetch(`${API_URL}/posts/${id}`, {
+    method: "POST", // مع _method=PUT عشان Laravel يقرأ الملف
+    headers: authHeaders(),
+    body: buildPostFormData(payload, "PUT"),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || "Failed to update post");
+  return data;
+}
+
+export async function deletePost(id: number) {
+  const res = await fetch(`${API_URL}/posts/${id}`, {
+    method: "DELETE",
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error("Failed to delete post");
 }
 
 export async function createCategory(
   payload: CategoryPayload,
 ): Promise<Category> {
-  const token = getToken();
   const res = await fetch(`${API_URL}/categories`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-      Authorization: `Bearer ${token}`,
-    },
+    headers: authHeaders(true),
     body: JSON.stringify(payload),
   });
   const data = await res.json();
@@ -220,14 +206,9 @@ export async function updateCategory(
   id: number,
   payload: CategoryPayload,
 ): Promise<Category> {
-  const token = getToken();
   const res = await fetch(`${API_URL}/categories/${id}`, {
     method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-      Authorization: `Bearer ${token}`,
-    },
+    headers: authHeaders(true),
     body: JSON.stringify(payload),
   });
   const data = await res.json();
@@ -236,13 +217,9 @@ export async function updateCategory(
 }
 
 export async function deleteCategory(id: number): Promise<void> {
-  const token = getToken();
   const res = await fetch(`${API_URL}/categories/${id}`, {
     method: "DELETE",
-    headers: {
-      Accept: "application/json",
-      Authorization: `Bearer ${token}`,
-    },
+    headers: authHeaders(),
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
