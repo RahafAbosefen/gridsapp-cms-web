@@ -15,32 +15,8 @@ import {
   Sun,
   Zap,
 } from "lucide-react";
-import { getCategories, getPosts } from "@/lib/api";
+import { getCategories, getPosts, type Post, type Category } from "@/lib/api";
 import HeroSection from "@/components/HeroSection";
-export interface Category {
-  id: number;
-  slug: string;
-  name_en: string;
-  name_ar: string;
-  description_en?: string;
-  description_ar?: string;
-  posts_count?: number;
-}
-
-export interface Post {
-  id: number;
-  slug: string;
-  title_en: string;
-  title_ar: string;
-  excerpt_en?: string;
-  excerpt_ar?: string;
-  content_en?: string;
-  content_ar?: string;
-  featured_image?: string | null;
-  created_at?: string;
-  category?: Category;
-  user?: { name: string };
-}
 
 type CardKind = "frontend" | "devops" | "architecture" | "security" | "backend";
 
